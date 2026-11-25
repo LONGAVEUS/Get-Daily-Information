@@ -31,7 +31,7 @@ class LocationService {
     );
   }
 
-  Future<String> getCityName() async {
+  Future<Map<String, String>> getCityName() async {
     try {
       Position position = await getCurrentPosition();
 
@@ -57,36 +57,33 @@ class LocationService {
         if (data['address'] != null) {
           final address = data['address'];
 
-          String jalan = (address['road'] ?? address['pedestrian'] ?? "").toString().trim();
-          String bangunan = (address['building'] ?? address['amenity'] ?? "").toString().trim();
-          String kota = (address['city'] ?? "").toString().trim();
-          String detailLokasi = "Anda saat ini sedang berada";
+          String namaJalan = address['road'] ?? address['pedestrian'] ?? "Error";
+          String bangunan = address['building'] ?? address['amenity'] ?? "Error";
+          String daerah = address['neighbourhood'] ?? address['village'] ?? address['suburb'] ?? "Error";
           
-          if (jalan.isEmpty) {
-              jalan = (address['suburb'] ?? address['neighbourhood'] ?? "").toString().trim();
-          }
-    
-          if (jalan.isNotEmpty) {
-              detailLokasi += " $jalan";
-          } else {
-              detailLokasi += " di area yang tidak terpetakan";
-          }
+          String fullLocation = "Anda saat ini berada di $namaJalan";
 
           if (bangunan.isNotEmpty) {
-            detailLokasi += ", Dekat atau berada di dalam area $bangunan";
+            fullLocation += ", Dekat atau berada di dalam area $bangunan";
           }
 
-          detailLokasi += ", Kota $kota.";
+          fullLocation += ", Wilayah $daerah";
 
-          return detailLokasi;
+          return {
+            'road': namaJalan,
+            'building': bangunan,
+            'area': daerah,
+            'full': fullLocation
+          };
         } else {
-          return 'Lokasi tidak ditemukan';
+          return {'error': 'Detail lokasi tidak ditemukan di peta.'};
         }
       } else {
-        return 'Gagal terhubung ke server peta, harap coba lagi setelah beberapa menit';
+        return {'error': 'Gagal terhubung ke server peta.'};
       }
     } catch (e) {
-      return 'Gagal mengambil lokasi, Pastikan GPS dan Internet anda aktif';
+      print('=== ERROR LOKASI: $e ===');
+      return {'error': 'Gagal mengambil lokasi, pastikan GPS dan Internet aktif.'};
     }
   }
 }
