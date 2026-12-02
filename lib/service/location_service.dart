@@ -34,6 +34,22 @@ class LocationService {
   Future<Map<String, String>> getCityName() async {
     try {
       Position position = await getCurrentPosition();
+      double jarakKeRumah = Geolocator.distanceBetween(
+        position.latitude,
+        position.longitude,
+        1.16405763227,
+        104.036777616,
+      );
+
+      if (jarakKeRumah <= 50) {
+        return {
+          'road': 'Jalan Pantai Gading',
+          'building': 'Perumahan Pantai Gading',
+          'area': 'Tanjung Buntung',
+          'full':
+              'Anda saat ini berada di Jalan Pantai Gading, area Perumahan Pantai Gading, wilayah Tanjung Buntung, Kota Batam.',
+        };
+      }
 
       final url = Uri.https(
         'nominatim.openstreetmap.org',
@@ -57,23 +73,42 @@ class LocationService {
         if (data['address'] != null) {
           final address = data['address'];
 
-          String namaJalan = address['road'] ?? address['pedestrian'] ?? "Error";
-          String bangunan = address['building'] ?? address['amenity'] ?? "Error";
-          String daerah = address['neighbourhood'] ?? address['village'] ?? address['suburb'] ?? "Error";
-          
-          String fullLocation = "Anda saat ini berada di $namaJalan";
+          String namaJalan =
+              (address['road'] ?? address['pedestrian'] ?? "").toString().trim();
+          String bangunan =
+              (address['building'] ?? address['amenity'] ?? address['tourism'] ?? "")
+                  .toString()
+                  .trim();
+          String daerah = (address['neighbourhood'] ??
+                  address['village'] ??
+                  address['suburb'] ??
+                  address['city_district'] ??
+                  address['city'] ??
+                  address['town'] ??
+                  "")
+              .toString()
+              .trim();
 
+          List<String> bagianLokasi = [];
+          if (namaJalan.isNotEmpty) {
+            bagianLokasi.add(namaJalan);
+          }
           if (bangunan.isNotEmpty) {
-            fullLocation += ", Dekat atau berada di dalam area $bangunan";
+            bagianLokasi.add("dekat atau di dalam area $bangunan");
+          }
+          if (daerah.isNotEmpty) {
+            bagianLokasi.add("wilayah $daerah");
           }
 
-          fullLocation += ", Wilayah $daerah";
+          String fullLocation = bagianLokasi.isEmpty
+              ? "Maaf, detail lokasi Anda belum terpetakan."
+              : "Anda saat ini berada di ${bagianLokasi.join(', ')}.";
 
           return {
             'road': namaJalan,
             'building': bangunan,
             'area': daerah,
-            'full': fullLocation
+            'full': fullLocation,
           };
         } else {
           return {'error': 'Detail lokasi tidak ditemukan di peta.'};
