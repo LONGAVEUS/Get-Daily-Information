@@ -16,8 +16,7 @@ class CommandService {
     }
 
     if (Keywords.weather.any((keyword) => text.contains(keyword))) {
-      String weatherInfo = await _weatherService.getWeatherInfo();
-      return weatherInfo;
+      return await _weatherService.getWeatherInfo(userInput: text);
     }
 
     else if (Keywords.road.any((keyword) => text.contains(keyword))) {
@@ -70,12 +69,12 @@ class CommandService {
       return dataLokasi['full']!;
     }
 
-    else if (Keywords.time.any((keyword) => text.contains(keyword))) {
-      return _timeService.getCurrentTime();
+    else if (Keywords.date.any((keyword) => text.contains(keyword))) {
+      return _timeService.getCurrentDate(userInput: text);
     }
 
-    else if (Keywords.date.any((keyword) => text.contains(keyword))) {
-      return _timeService.getCurrentDate();
+    else if (Keywords.time.any((keyword) => text.contains(keyword))) {
+      return _timeService.getCurrentTime();
     }
 
     else if (text.contains("perintah") ||
