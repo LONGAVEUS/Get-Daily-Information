@@ -1,6 +1,7 @@
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:geolocator/geolocator.dart';
+import 'custom_location.dart';
 
 class LocationService {
   Future<Position> getCurrentPosition() async {
@@ -34,21 +35,23 @@ class LocationService {
   Future<Map<String, String>> getCityName() async {
     try {
       Position position = await getCurrentPosition();
-      double jarakKeRumah = Geolocator.distanceBetween(
-        position.latitude,
-        position.longitude,
-        1.16405763227,
-        104.036777616,
-      );
 
-      if (jarakKeRumah <= 50) {
-        return {
-          'road': 'Jalan Pantai Gading',
-          'building': 'Perumahan Pantai Gading',
-          'area': 'Tanjung Buntung',
-          'full':
-              'Anda saat ini berada di Jalan Pantai Gading, area Perumahan Pantai Gading, wilayah Tanjung Buntung, Kota Batam.',
-        };
+      for (final loc in CustomLocations.list) {
+        double jarak = Geolocator.distanceBetween(
+          position.latitude,
+          position.longitude,
+          loc.latitude,
+          loc.longitude,
+        );
+
+        if (jarak <= loc.radiusMeter) {
+          return {
+            'road': loc.road,
+            'building': loc.building,
+            'area': loc.area,
+            'full': loc.full,
+          };
+        }
       }
 
       final url = Uri.https(
