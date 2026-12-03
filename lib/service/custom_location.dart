@@ -20,7 +20,7 @@ class CustomLocation {
 
 class CustomLocations {
   static const List<CustomLocation> list = [
-    
+
     CustomLocation(
       road: 'Jalan Pantai Gading',
       building: 'Perumahan Pantai Gading',
@@ -30,16 +30,6 @@ class CustomLocations {
       latitude: 1.16405763227,
       longitude: 104.036777616,
       radiusMeter: 50,
-    ),
-    CustomLocation(
-      road: 'Jalan Ahmad Yani',
-      building: 'Gedung Utama Politeknik Negeri Batam',
-      area: 'Politeknik Negeri Batam, Kota Batam',
-      full:
-          'Anda saat ini berada di Gedung Utama Politeknik Negeri Batam, Jalan Ahmad Yani, Kota Batam.',
-      latitude: 1.11859516067,
-      longitude: 104.04851371,
-      radiusMeter: 12,
     ),
     CustomLocation(
       road: 'Jalan Ahmad Yani',
@@ -60,6 +50,16 @@ class CustomLocations {
       latitude: 1.11862935698,
       longitude: 104.048892483,
       radiusMeter: 25,
+    ),
+    CustomLocation(
+      road: 'Jalan Ahmad Yani',
+      building: 'Gedung Utama Politeknik Negeri Batam',
+      area: 'Politeknik Negeri Batam, Kota Batam',
+      full:
+          'Anda saat ini berada di Gedung Utama Politeknik Negeri Batam, Jalan Ahmad Yani, Kota Batam.',
+      latitude: 1.118422,
+      longitude: 104.048541,
+      radiusMeter: 30,
     ),
     CustomLocation(
       road: 'Jalan Ahmad Yani',
@@ -93,10 +93,10 @@ class CustomLocations {
     ),
     CustomLocation(
       road: 'Jalan Ahmad Yani',
-      building: 'Hanggar AMTO Polibatam Aero Training Centre',
+      building: 'Hanggar Amto Polibatam Aero Training Centre',
       area: 'Politeknik Negeri Batam, Kota Batam',
       full:
-          'Anda saat ini berada di Hanggar AMTO Polibatam Aero Training Centre, area Politeknik Negeri Batam, Jalan Ahmad Yani, Kota Batam.',
+          'Anda saat ini berada di Hanggar Amto Polibatam Aero Training Centre, area Politeknik Negeri Batam, Jalan Ahmad Yani, Kota Batam.',
       latitude: 1.11786574343,
       longitude: 104.04707998,
       radiusMeter: 40,
