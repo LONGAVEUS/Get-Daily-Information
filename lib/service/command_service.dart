@@ -15,69 +15,63 @@ class CommandService {
       return "Suara tidak terdengar, silakan ketuk layar lagi.";
     }
 
+    List<String> responses = [];  
+
     if (Keywords.weather.any((keyword) => text.contains(keyword))) {
-      return await _weatherService.getWeatherInfo(userInput: text);
+      String weatherInfo = await _weatherService.getWeatherInfo(userInput: text);
+      responses.add(weatherInfo);
     }
 
-    else if (Keywords.road.any((keyword) => text.contains(keyword))) {
+    bool askLocation = Keywords.location.any((keyword) => text.contains(keyword));
+    bool askRoad = Keywords.road.any((keyword) => text.contains(keyword));
+    bool askBuilding = Keywords.building.any((keyword) => text.contains(keyword));
+
+    if (askLocation || askRoad || askBuilding) {
       Map<String, String> dataLokasi = await _locationService.getCityName();
 
-      if (dataLokasi.containsKey('error')) {
-        return dataLokasi['error']!;
+      if (dataLokasi.containsKey(Error)) {
+        responses.add(dataLokasi['Error']!);
+      } else {
+        if (askLocation) {
+          responses.add(dataLokasi['full']!);
+        }
+        if (askRoad) {
+          String namaJalan = dataLokasi['road'] ?? "Null";
+          if(namaJalan.isEmpty || namaJalan == "Null") {
+            responses.add("Maaf, nama jalan di lokasi ini belum terpetakan.");
+          } else {
+            String lowerNamaJalan = namaJalan.toLowerCase();
+            bool sudahAdaJenisJalan = lowerNamaJalan.startsWith("Jalan ") ||
+              lowerNamaJalan.startsWith("jl.") ||
+              lowerNamaJalan.startsWith("jl ") ||
+              lowerNamaJalan.startsWith("gang ") ||
+              lowerNamaJalan.startsWith("gg.") ||
+              lowerNamaJalan.startsWith("gg ");
+
+              responses.add(sudahAdaJenisJalan 
+                ? "Anda berada di $namaJalan." 
+                : "Anda berada di Jalan $namaJalan.");
+          }
+        }
+        if (askBuilding) {
+          String bangunan = dataLokasi['building'] ?? "Null";
+          if (bangunan.isEmpty || bangunan == "Null") {
+            responses.add("Maaf, tidak ada bangunan spesifik yang terdeteksi di dekat Anda.");
+          } else {
+            responses.add("Anda berada di dekat atau di dalam area $bangunan.");
+          }
+        }
       }
-
-      String namaJalan = dataLokasi['road'] ?? "";
-      if (namaJalan.isEmpty) {
-        return "Maaf, nama jalan di lokasi ini belum terpetakan.";
-      }
-
-      String lowerJalan = namaJalan.toLowerCase();
-      bool sudahAdaJenisJalan = lowerJalan.startsWith("jalan ") ||
-          lowerJalan.startsWith("jl.") ||
-          lowerJalan.startsWith("jl ") ||
-          lowerJalan.startsWith("gang ") ||
-          lowerJalan.startsWith("gg.") ||
-          lowerJalan.startsWith("gg ");
-
-      return sudahAdaJenisJalan
-          ? "Anda berada di $namaJalan."
-          : "Anda berada di Jalan $namaJalan.";
+    }
+    if (Keywords.date.any((keyword) => text.contains(keyword))) {
+      responses.add(_timeService.getCurrentDate(userInput: text));
     }
 
-    else if (Keywords.building.any((keyword) => text.contains(keyword))) {
-      Map<String, String> dataLokasi = await _locationService.getCityName();
-
-      if (dataLokasi.containsKey('error')) {
-        return dataLokasi['error']!;
-      }
-
-      String bangunanTerdekat = dataLokasi['building'] ?? "";
-      if (bangunanTerdekat.isEmpty) {
-        return "Maaf, tidak ada bangunan yang terdeteksi di dekat Anda.";
-      }
-
-      return "Anda berada di dekat atau di dalam area $bangunanTerdekat.";
+    if (Keywords.time.any((keyword) => text.contains(keyword))) {
+      responses.add(_timeService.getCurrentTime());
     }
 
-    else if (Keywords.location.any((keyword) => text.contains(keyword))) {
-      Map<String, String> dataLokasi = await _locationService.getCityName();
-
-      if (dataLokasi.containsKey('error')) {
-        return dataLokasi['error']!;
-      }
-
-      return dataLokasi['full']!;
-    }
-
-    else if (Keywords.date.any((keyword) => text.contains(keyword))) {
-      return _timeService.getCurrentDate(userInput: text);
-    }
-
-    else if (Keywords.time.any((keyword) => text.contains(keyword))) {
-      return _timeService.getCurrentTime();
-    }
-
-    else if (text.contains("perintah") ||
+    if (text.contains("perintah") ||
         text.contains("bantuan") ||
         text.contains("apa saja") ||
         text.contains("informasi apa") ||
@@ -86,8 +80,10 @@ class CommandService {
       return "Anda bisa menanyakan informasi umum seperti hari, tanggal, jam, cuaca, dan lokasi Anda saat ini.";
     }
 
-    else {
+    if (responses.isEmpty) {
       return 'Maaf, saya tidak mengerti perintah "$text".';
+    } else {
+      return responses.join(". ");
     }
   }
 }
