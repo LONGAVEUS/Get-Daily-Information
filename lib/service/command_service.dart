@@ -15,16 +15,34 @@ class CommandService {
       return "Suara tidak terdengar, silakan ketuk layar lagi.";
     }
 
-    List<String> responses = [];  
+    List<String> responses = [];
 
-    if (Keywords.weather.any((keyword) => text.contains(keyword))) {
-      String weatherInfo = await _weatherService.getWeatherInfo(userInput: text);
-      responses.add(weatherInfo);
+    if (Keywords.weather.any((Keyword) => text.contains(Keyword))) {
+      String cityDistrict = text
+          .replaceAll("cuaca", "")
+          .replaceAll("di", "")
+          .replaceAll("sekarang", "")
+          .replaceAll("hari ini", "")
+          .replaceAll("bagaimana", "")
+          .replaceAll("gimana", "")
+          .trim();
+
+      if (cityDistrict.isEmpty) {
+        responses.add(await _weatherService.getWeatherInfo());
+      } else {
+        responses.add(
+          await _weatherService.getWeatherByCityDistrict(cityDistrict),
+        );
+      }
     }
 
-    bool askLocation = Keywords.location.any((keyword) => text.contains(keyword));
+    bool askLocation = Keywords.location.any(
+      (keyword) => text.contains(keyword),
+    );
     bool askRoad = Keywords.road.any((keyword) => text.contains(keyword));
-    bool askBuilding = Keywords.building.any((keyword) => text.contains(keyword));
+    bool askBuilding = Keywords.building.any(
+      (keyword) => text.contains(keyword),
+    );
 
     if (askLocation || askRoad || askBuilding) {
       Map<String, String> dataLokasi = await _locationService.getCityName();
@@ -37,26 +55,31 @@ class CommandService {
         }
         if (askRoad) {
           String namaJalan = dataLokasi['road'] ?? "Null";
-          if(namaJalan.isEmpty || namaJalan == "Null") {
+          if (namaJalan.isEmpty || namaJalan == "Null") {
             responses.add("Maaf, nama jalan di lokasi ini belum terpetakan.");
           } else {
             String lowerNamaJalan = namaJalan.toLowerCase();
-            bool sudahAdaJenisJalan = lowerNamaJalan.startsWith("Jalan ") ||
-              lowerNamaJalan.startsWith("jl.") ||
-              lowerNamaJalan.startsWith("jl ") ||
-              lowerNamaJalan.startsWith("gang ") ||
-              lowerNamaJalan.startsWith("gg.") ||
-              lowerNamaJalan.startsWith("gg ");
+            bool sudahAdaJenisJalan =
+                lowerNamaJalan.startsWith("Jalan ") ||
+                lowerNamaJalan.startsWith("jl.") ||
+                lowerNamaJalan.startsWith("jl ") ||
+                lowerNamaJalan.startsWith("gang ") ||
+                lowerNamaJalan.startsWith("gg.") ||
+                lowerNamaJalan.startsWith("gg ");
 
-              responses.add(sudahAdaJenisJalan 
-                ? "Anda berada di $namaJalan." 
-                : "Anda berada di Jalan $namaJalan.");
+            responses.add(
+              sudahAdaJenisJalan
+                  ? "Anda berada di $namaJalan."
+                  : "Anda berada di Jalan $namaJalan.",
+            );
           }
         }
         if (askBuilding) {
           String bangunan = dataLokasi['building'] ?? "Null";
           if (bangunan.isEmpty || bangunan == "Null") {
-            responses.add("Maaf, tidak ada bangunan spesifik yang terdeteksi di dekat Anda.");
+            responses.add(
+              "Maaf, tidak ada bangunan spesifik yang terdeteksi di dekat Anda.",
+            );
           } else {
             responses.add("Anda berada di dekat atau di dalam area $bangunan.");
           }

@@ -54,17 +54,13 @@ class LocationService {
         }
       }
 
-      final url = Uri.https(
-        'nominatim.openstreetmap.org',
-        '/reverse',
-        {
-          'format': 'json',
-          'lat': position.latitude.toString(),
-          'lon': position.longitude.toString(),
-          'zoom': '18',
-          'addressdetails': '1',
-        },
-      );
+      final url = Uri.https('nominatim.openstreetmap.org', '/reverse', {
+        'format': 'json',
+        'lat': position.latitude.toString(),
+        'lon': position.longitude.toString(),
+        'zoom': '18',
+        'addressdetails': '1',
+      });
 
       final response = await http.get(
         url,
@@ -76,21 +72,26 @@ class LocationService {
         if (data['address'] != null) {
           final address = data['address'];
 
-          String namaJalan =
-              (address['road'] ?? address['pedestrian'] ?? "").toString().trim();
-          String bangunan =
-              (address['building'] ?? address['amenity'] ?? address['tourism'] ?? "")
-                  .toString()
-                  .trim();
-          String daerah = (address['neighbourhood'] ??
-                  address['village'] ??
-                  address['suburb'] ??
-                  address['city_district'] ??
-                  address['city'] ??
-                  address['town'] ??
-                  "")
+          String namaJalan = (address['road'] ?? address['pedestrian'] ?? "")
               .toString()
               .trim();
+          String bangunan =
+              (address['building'] ??
+                      address['amenity'] ??
+                      address['tourism'] ??
+                      "")
+                  .toString()
+                  .trim();
+          String daerah =
+              (address['neighbourhood'] ??
+                      address['village'] ??
+                      address['suburb'] ??
+                      address['city_district'] ??
+                      address['city'] ??
+                      address['town'] ??
+                      "")
+                  .toString()
+                  .trim();
 
           List<String> bagianLokasi = [];
           if (namaJalan.isNotEmpty) {
@@ -121,7 +122,46 @@ class LocationService {
       }
     } catch (e) {
       print('=== ERROR LOKASI: $e ===');
-      return {'error': 'Gagal mengambil lokasi, pastikan GPS dan Internet aktif.'};
+      return {
+        'error': 'Gagal mengambil lokasi, pastikan GPS dan Internet aktif.',
+      };
+    }
+  }
+
+  Future<Map<String, double>?> getCoordinatesByCityDistrict(
+    String cityDistrict,
+  ) async {
+    try {
+      String searchQuery = '$cityDistrict, Indonesia';
+
+      final url = Uri.parse(
+        'https://nominatim.openstreetmap.org/search?format=json&q=$searchQuery&limit=1&countrycodes=id&addressdetails=1',
+      );
+
+      final response = await http
+          .get(url, headers: {'User-Agent': 'NetraApp/1.0'})
+          .timeout(const Duration(seconds: 10));
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        final firstResult = data[0];
+
+        final displayName = firstResult['display_name']?.toString().toLowerCase() ?? '';
+
+        if (!displayName.contains(cityDistrict.toLowerCase())) {
+          return null;
+        }
+        if (data.isNotEmpty) {
+          return {
+            'lat': double.parse(data[0]['lat']),
+            'lon': double.parse(data[0]['lon']),
+          };
+        }
+      }
+      return null;
+    } catch (e) {
+      print('=== ERROR PENCARIAN KOTA: $e ===');
+      return null;
     }
   }
 }
