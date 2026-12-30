@@ -1,5 +1,5 @@
 class TimeService {
-  String getCurrentTime() {
+  String getCurrentTime({String userInput = ""}) {
     final DateTime now = DateTime.now();
 
     int jam12 = now.hour % 12;
@@ -9,8 +9,205 @@ class TimeService {
 
     final String menit = now.minute.toString().padLeft(2, '0');
     final String keteranganWaktu = _getKeteranganWaktu(now.hour);
+    final String kalimatDasar = "sekarang jam $jam12.$menit $keteranganWaktu.";
+
+    final String cleaned = userInput
+        .toLowerCase()
+        .replaceAll(':', '.')
+        .replaceAll('?', ' ')
+        .replaceAll(',', ' ')
+        .replaceAll("'", '');
+
+    final List<String> rawWords = cleaned
+        .split(' ')
+        .map((kata) {
+          String w = kata.trim();
+          while (w.endsWith('.')) {
+            w = w.substring(0, w.length - 1);
+          }
+          return w;
+        })
+        .where((kata) => kata.isNotEmpty)
+        .toList();
+
+    final List<String> kataList = _ubahKataKeAngka(rawWords);
+    final String text = kataList.join(' ');
+
+    final bool pertanyaanTerbuka =
+        kataList.contains("berapa") ||
+        kataList.contains("atau") ||
+        kataList.contains("tunjukkan") ||
+        kataList.contains("sebutkan");
+
+    if (!pertanyaanTerbuka && kataList.isNotEmpty) {
+      int startIndex = 0;
+      for (int i = 0; i < kataList.length; i++) {
+        if (kataList[i] == 'jam' || kataList[i] == 'pukul') {
+          startIndex = i + 1;
+          break;
+        }
+      }
+
+      int? tebakanJam;
+      int? tebakanMenit;
+      String tebakanKeterangan = "";
+
+      if (text.contains("dini hari")) {
+        tebakanKeterangan = "dini hari";
+      } else if (kataList.contains("pagi")) {
+        tebakanKeterangan = "pagi";
+      } else if (kataList.contains("siang")) {
+        tebakanKeterangan = "siang";
+      } else if (kataList.contains("sore")) {
+        tebakanKeterangan = "sore";
+      } else if (kataList.contains("malam")) {
+        tebakanKeterangan = "malam";
+      }
+
+      for (int i = startIndex; i < kataList.length; i++) {
+        final String kata = kataList[i];
+
+        if (kata == 'tanggal' ||
+            kata == 'hari' ||
+            kata == 'bulan' ||
+            kata == 'tahun') {
+          break;
+        }
+
+        if (tebakanJam == null && kata.contains('.')) {
+          final List<String> parts = kata.split('.');
+          if (parts.length == 2) {
+            final int? jam = int.tryParse(parts[0]);
+            final int? menitTebak = int.tryParse(parts[1]);
+            if (jam != null &&
+                menitTebak != null &&
+                jam >= 0 &&
+                jam <= 23 &&
+                menitTebak >= 0 &&
+                menitTebak <= 59) {
+              tebakanJam = jam;
+              tebakanMenit = menitTebak;
+              continue;
+            }
+          }
+        }
+
+        if (tebakanJam == null &&
+            kata == 'setengah' &&
+            i + 1 < kataList.length) {
+          final int? angka = int.tryParse(kataList[i + 1]);
+          if (angka != null && angka >= 1 && angka <= 12) {
+            tebakanJam = (angka == 1) ? 12 : (angka - 1);
+            tebakanMenit = 30;
+            i++;
+            continue;
+          }
+        }
+
+        final int? angka = int.tryParse(kata);
+        if (angka != null) {
+          if (tebakanJam == null && angka >= 0 && angka <= 23) {
+            tebakanJam = angka;
+          } else if (tebakanJam != null &&
+              tebakanMenit == null &&
+              angka >= 0 &&
+              angka <= 59) {
+            tebakanMenit = angka;
+          }
+        }
+      }
+
+      if (tebakanJam != null &&
+          tebakanMenit == null &&
+          (kataList.contains('tepat') || kataList.contains('pas'))) {
+        tebakanMenit = 0;
+      }
+
+      if (tebakanJam != null) {
+        final bool jamCocok = (tebakanJam == 0 || tebakanJam >= 13)
+            ? (tebakanJam == now.hour)
+            : (tebakanJam == jam12);
+
+        final bool menitCocok =
+            (tebakanMenit == null) || (tebakanMenit == now.minute);
+
+        final bool keteranganCocok =
+            tebakanKeterangan.isEmpty || (tebakanKeterangan == keteranganWaktu);
+
+        final bool semuaCocok = jamCocok && menitCocok && keteranganCocok;
+
+        return semuaCocok ? "Ya, $kalimatDasar" : "Tidak, $kalimatDasar";
+      }
+    }
 
     return "Sekarang jam $jam12.$menit $keteranganWaktu.";
+  }
+
+  List<String> _ubahKataKeAngka(List<String> words) {
+    const Map<String, int> satuan = {
+      'nol': 0,
+      'kosong': 0,
+      'satu': 1,
+      'dua': 2,
+      'tiga': 3,
+      'empat': 4,
+      'lima': 5,
+      'enam': 6,
+      'tujuh': 7,
+      'delapan': 8,
+      'sembilan': 9,
+      'sepuluh': 10,
+      'sebelas': 11,
+      'seperempat': 15,
+    };
+
+    final List<String> hasil = [];
+    int i = 0;
+
+    while (i < words.length) {
+      final String kata = words[i];
+
+      if (satuan.containsKey(kata)) {
+        final int nilai = satuan[kata]!;
+
+        // Contoh: "tujuh belas" -> "17"
+        if (nilai >= 2 &&
+            nilai <= 9 &&
+            i + 1 < words.length &&
+            words[i + 1] == 'belas') {
+          hasil.add((nilai + 10).toString());
+          i += 2;
+          continue;
+        }
+
+        if (nilai >= 2 &&
+            nilai <= 5 &&
+            i + 1 < words.length &&
+            words[i + 1] == 'puluh') {
+          int puluhan = nilai * 10;
+          if (i + 2 < words.length &&
+              satuan.containsKey(words[i + 2]) &&
+              satuan[words[i + 2]]! >= 1 &&
+              satuan[words[i + 2]]! <= 9) {
+            puluhan += satuan[words[i + 2]]!;
+            hasil.add(puluhan.toString());
+            i += 3;
+          } else {
+            hasil.add(puluhan.toString());
+            i += 2;
+          }
+          continue;
+        }
+
+        hasil.add(nilai.toString());
+        i++;
+      } else {
+        hasil.add(kata);
+        i++;
+      }
+    }
+
+    return hasil;
   }
 
   String _getKeteranganWaktu(int hour) {

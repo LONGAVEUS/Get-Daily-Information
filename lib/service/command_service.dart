@@ -90,7 +90,7 @@ class CommandService {
     }
 
     if (_hasKeyword(text, Keywords.time)) {
-      responses.add(_timeService.getCurrentTime());
+      responses.add(_timeService.getCurrentTime(userInput: text));
     }
 
     if (text.contains("perintah") ||
