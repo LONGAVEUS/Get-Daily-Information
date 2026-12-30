@@ -1,12 +1,15 @@
 class TimeService {
   String getCurrentTime() {
-    DateTime now = DateTime.now();
+    final DateTime now = DateTime.now();
+    if (now.minute == 0) {
+      return "Sekarang menunjukkan pukul ${now.hour} tepat.";
+    }
     return "Sekarang menunjukkan pukul ${now.hour} lewat ${now.minute} menit.";
   }
 
   String getCurrentDate({String userInput = ""}) {
-    DateTime now = DateTime.now();
-    List<String> namaHari = [
+    final DateTime now = DateTime.now();
+    const List<String> namaHari = [
       "",
       "Senin",
       "Selasa",
@@ -16,7 +19,7 @@ class TimeService {
       "Sabtu",
       "Minggu",
     ];
-    List<String> namaBulan = [
+    const List<String> namaBulan = [
       "",
       "Januari",
       "Februari",
@@ -32,61 +35,134 @@ class TimeService {
       "Desember",
     ];
 
-    String hariIni = namaHari[now.weekday];
-    String kalimatDasar =
-        "hari ini adalah hari $hariIni, tanggal ${now.day} ${namaBulan[now.month]} ${now.year}.";
+    final String hariIni = namaHari[now.weekday];
+    final String bulanIni = namaBulan[now.month];
 
-    String text = userInput
+    final String lengkapKecil =
+        "hari ini adalah hari $hariIni, tanggal ${now.day} $bulanIni ${now.year}.";
+    final String lengkapBesar =
+        "Hari ini adalah hari $hariIni, tanggal ${now.day} $bulanIni ${now.year}.";
+    final String tanggalSaja =
+        "hari ini tanggal ${now.day} $bulanIni ${now.year}.";
+    final String bulanSaja = "sekarang bulan $bulanIni.";
+    final String tahunSaja = "sekarang tahun ${now.year}.";
+
+    final String cleaned = userInput
         .toLowerCase()
-        .replaceAll('?', '')
-        .replaceAll(',', '')
-        .replaceAll('.', '')
+        .replaceAll('?', ' ')
+        .replaceAll(',', ' ')
+        .replaceAll('.', ' ')
         .replaceAll("'", '');
 
-    bool pertanyaanTerbuka =
+    final List<String> kataList = cleaned
+        .split(' ')
+        .where((kata) => kata.isNotEmpty)
+        .toList();
+    final String text = kataList.join(' ');
+
+    final bool pertanyaanTerbuka =
         text.contains("berapa") ||
         text.contains("hari apa") ||
         text.contains("bulan apa") ||
         text.contains("tahun apa") ||
         text.contains("atau");
 
-    if (!pertanyaanTerbuka && text.isNotEmpty) {
-      List<String> kataList = text.split(' ');
-      bool adaTebakan = false;
-      bool semuaCocok = true;
+    bool adaTebakanHari = false;
+    bool adaTebakanTanggal = false;
+    bool adaTebakanBulan = false;
+    bool adaTebakanTahun = false;
+    bool semuaCocok = true;
 
-      for (int i = 1; i < namaHari.length; i++) {
-        if (kataList.contains(namaHari[i].toLowerCase())) {
-          adaTebakan = true;
-          if (now.weekday != i) semuaCocok = false;
-        }
-      }
-
-      for (int i = 1; i < namaBulan.length; i++) {
-        if (kataList.contains(namaBulan[i].toLowerCase())) {
-          adaTebakan = true;
-          if (now.month != i) semuaCocok = false;
-        }
-      }
-
-      for (String kata in kataList) {
-        int? angka = int.tryParse(kata);
-        if (angka != null) {
-          if (angka >= 1900 && angka <= 2100) {
-            adaTebakan = true;
-            if (now.year != angka) semuaCocok = false;
-          } else if (angka >= 1 && angka <= 31) {
-            adaTebakan = true;
-            if (now.day != angka) semuaCocok = false;
-          }
-        }
-      }
-
-      if (adaTebakan) {
-        return semuaCocok ? "Ya, $kalimatDasar" : "Tidak, $kalimatDasar";
+    for (int i = 1; i < namaHari.length; i++) {
+      if (kataList.contains(namaHari[i].toLowerCase())) {
+        adaTebakanHari = true;
+        if (now.weekday != i) semuaCocok = false;
       }
     }
 
-    return "Hari ini adalah hari $hariIni, tanggal ${now.day} ${namaBulan[now.month]} ${now.year}.";
+    for (int i = 1; i < namaBulan.length; i++) {
+      if (kataList.contains(namaBulan[i].toLowerCase())) {
+        adaTebakanBulan = true;
+        if (now.month != i) semuaCocok = false;
+      }
+    }
+
+    for (final String kata in kataList) {
+      final int? angka = int.tryParse(kata);
+      if (angka != null) {
+        if (angka >= 1900 && angka <= 2100) {
+          adaTebakanTahun = true;
+          if (now.year != angka) semuaCocok = false;
+        } else if (angka >= 1 && angka <= 31) {
+          adaTebakanTanggal = true;
+          if (now.day != angka) semuaCocok = false;
+        }
+      }
+    }
+
+    final bool adaTebakan =
+        adaTebakanHari ||
+        adaTebakanTanggal ||
+        adaTebakanBulan ||
+        adaTebakanTahun;
+
+    if (!pertanyaanTerbuka && adaTebakan) {
+      // Tebakan Hari
+      if (adaTebakanHari) {
+        final bool hanyaTebakHari =
+            !adaTebakanTanggal && !adaTebakanBulan && !adaTebakanTahun;
+
+        if (semuaCocok) {
+          return "Ya, $lengkapKecil";
+        }
+        return hanyaTebakHari
+            ? "Tidak, hari ini hari $hariIni."
+            : "Tidak, $lengkapKecil";
+      }
+
+      // Tebakan Tanggal
+      if (adaTebakanTanggal || kataList.contains("tanggal")) {
+        return semuaCocok ? "Ya, $tanggalSaja" : "Tidak, $tanggalSaja";
+      }
+
+      // Tebakan Bulan
+      if (adaTebakanBulan) {
+        if (adaTebakanTahun) {
+          return semuaCocok
+              ? "Ya, sekarang bulan $bulanIni ${now.year}."
+              : "Tidak, sekarang bulan $bulanIni ${now.year}.";
+        }
+        return semuaCocok ? "Ya, $bulanSaja" : "Tidak, $bulanSaja";
+      }
+
+      // Tebakan Tahun
+      if (adaTebakanTahun) {
+        return semuaCocok ? "Ya, $tahunSaja" : "Tidak, $tahunSaja";
+      }
+    }
+
+    // Pertanyaan apa / berapa / atau
+    final bool tanyaHari =
+        text.contains("hari apa") ||
+        text.contains("sebutkan hari") ||
+        adaTebakanHari;
+
+    if (tanyaHari) {
+      return lengkapBesar;
+    }
+
+    if (kataList.contains("tanggal") || adaTebakanTanggal) {
+      return "Hari ini tanggal ${now.day} $bulanIni ${now.year}.";
+    }
+
+    if (kataList.contains("bulan") || adaTebakanBulan) {
+      return "Sekarang bulan $bulanIni.";
+    }
+
+    if (kataList.contains("tahun") || adaTebakanTahun) {
+      return "Sekarang tahun ${now.year}.";
+    }
+
+    return lengkapBesar;
   }
 }

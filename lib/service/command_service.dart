@@ -85,7 +85,7 @@ class CommandService {
         }
       }
     }
-    if (_hasKeyword(text, Keywords.date)) {
+    if (_hasKeyword(text, Keywords.date) || _hasYearNumber(text)) {
       responses.add(_timeService.getCurrentDate(userInput: text));
     }
 
@@ -147,5 +147,21 @@ class CommandService {
     final String paddedText = ' $normalized ';
 
     return keywords.any((keyword) => paddedText.contains(' $keyword '));
+  }
+
+  bool _hasYearNumber(String text) {
+    final String cleaned = text
+        .replaceAll('?', ' ')
+        .replaceAll(',', ' ')
+        .replaceAll('.', ' ');
+
+    for (final String word in cleaned.split(' ')) {
+      final int? number = int.tryParse(word);
+      if (number != null && number >= 1900 && number <= 2100) {
+        return true;
+      }
+    }
+
+    return false;
   }
 }
