@@ -155,7 +155,28 @@ class _HomePageState extends State<HomePage> {
     });
 
     HapticFeedback.heavyImpact();
-    _tts.speak(jawaban);
+    _tts.speak(_formatUntukSuara(jawaban));
+  }
+
+  String _formatUntukSuara(String teks) {
+    final String tanpaSimbolSuhu = teks.replaceAll('°C', ' derajat Celsius');
+    final List<String> words = tanpaSimbolSuhu.split(' ');
+
+    for (int i = 1; i < words.length; i++) {
+      if (words[i - 1].toLowerCase() == 'jam' && words[i].contains('.')) {
+        final List<String> parts = words[i].split('.');
+        if (parts.length == 2) {
+          final int? jam = int.tryParse(parts[0]);
+          final int? menit = int.tryParse(parts[1]);
+
+          if (jam != null && menit != null) {
+            words[i] = menit == 0 ? '$jam' : '$jam lewat $menit';
+          }
+        }
+      }
+    }
+
+    return words.join(' ');
   }
 
   void _handleScreenTap() {

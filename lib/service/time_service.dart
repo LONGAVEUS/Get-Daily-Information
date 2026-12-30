@@ -1,10 +1,30 @@
 class TimeService {
   String getCurrentTime() {
     final DateTime now = DateTime.now();
-    if (now.minute == 0) {
-      return "Sekarang menunjukkan pukul ${now.hour} tepat.";
+
+    int jam12 = now.hour % 12;
+    if (jam12 == 0) {
+      jam12 = 12;
     }
-    return "Sekarang menunjukkan pukul ${now.hour} lewat ${now.minute} menit.";
+
+    final String menit = now.minute.toString().padLeft(2, '0');
+    final String keteranganWaktu = _getKeteranganWaktu(now.hour);
+
+    return "Sekarang jam $jam12.$menit $keteranganWaktu.";
+  }
+
+  String _getKeteranganWaktu(int hour) {
+    if (hour >= 4 && hour <= 10) {
+      return "pagi";
+    } else if (hour >= 11 && hour <= 14) {
+      return "siang";
+    } else if (hour >= 15 && hour <= 17) {
+      return "sore";
+    } else if (hour >= 18 && hour <= 23) {
+      return "malam";
+    } else {
+      return "dini hari";
+    }
   }
 
   String getCurrentDate({String userInput = ""}) {
