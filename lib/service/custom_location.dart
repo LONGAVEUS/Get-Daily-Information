@@ -20,7 +20,6 @@ class CustomLocation {
 
 class CustomLocations {
   static const List<CustomLocation> list = [
-
     CustomLocation(
       road: 'Jalan Pantai Gading',
       building: 'Perumahan Pantai Gading',

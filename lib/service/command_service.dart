@@ -17,7 +17,9 @@ class CommandService {
 
     List<String> responses = [];
 
-    if (_hasKeyword(text, Keywords.weather)) {
+    final bool askWeather = _hasKeyword(text, Keywords.weather);
+
+    if (askWeather) {
       final String cityDistrict = _extractWeatherLocation(text);
 
       if (cityDistrict.isEmpty) {
@@ -33,7 +35,12 @@ class CommandService {
     }
 
     bool askLocation = _hasKeyword(text, Keywords.location);
-    bool askRoad = _hasKeyword(text, Keywords.road);
+    bool askRoad =
+        _hasKeyword(text, Keywords.road) &&
+        !(askWeather &&
+            text.contains("di jalan") &&
+            !text.contains("jalan apa") &&
+            !text.contains("nama jalan"));
     bool askBuilding = _hasKeyword(text, Keywords.building);
 
     if (askLocation || askRoad || askBuilding) {
@@ -52,7 +59,7 @@ class CommandService {
           } else {
             String lowerNamaJalan = namaJalan.toLowerCase();
             bool sudahAdaJenisJalan =
-                lowerNamaJalan.startsWith("Jalan ") ||
+                lowerNamaJalan.startsWith("jalan ") ||
                 lowerNamaJalan.startsWith("jl.") ||
                 lowerNamaJalan.startsWith("jl ") ||
                 lowerNamaJalan.startsWith("gang ") ||
@@ -101,13 +108,14 @@ class CommandService {
       return responses.join(' ');
     }
   }
+
   String _extractWeatherLocation(String text) {
-  final String cleaned = text
-      .replaceAll('keadaan langit', ' ')
-      .replaceAll('?', '')
-      .replaceAll(',', '')
-      .replaceAll('.', '')
-      .replaceAll("'", '');
+    final String cleaned = text
+        .replaceAll('keadaan langit', ' ')
+        .replaceAll('?', '')
+        .replaceAll(',', '')
+        .replaceAll('.', '')
+        .replaceAll("'", '');
 
     final List<String> words = cleaned.split(' ');
     final List<String> cityWords = [];
@@ -140,5 +148,4 @@ class CommandService {
 
     return keywords.any((keyword) => paddedText.contains(' $keyword '));
   }
-  
 }

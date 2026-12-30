@@ -57,12 +57,10 @@ class _WelcomePageState extends State<WelcomePage> {
 
             Container(
               width: 70,
-              height: 3, 
+              height: 3,
               decoration: const BoxDecoration(
                 color: Color(0xFFE1FF00),
-                borderRadius: BorderRadius.all(
-                  Radius.circular(10),
-                ),
+                borderRadius: BorderRadius.all(Radius.circular(10)),
               ),
             ),
           ],

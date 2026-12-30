@@ -63,10 +63,9 @@ class LocationService {
         'addressdetails': '1',
       });
 
-      final response = await http.get(
-        url,
-        headers: {'User-Agent': 'NetraApp/1.0'},
-      );
+      final response = await http
+          .get(url, headers: {'User-Agent': 'NetraApp/1.0'})
+          .timeout(const Duration(seconds: 10));
 
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
@@ -184,23 +183,20 @@ class LocationService {
       final List<String> targetWords = target.split(' ');
 
       for (final item in data) {
-        final String itemClass =
-            (item['class'] ?? '').toString().toLowerCase();
-        final String itemType =
-            (item['type'] ?? '').toString().toLowerCase();
-        final String displayName =
-            (item['display_name'] ?? '').toString().toLowerCase();
+        final String itemClass = (item['class'] ?? '').toString().toLowerCase();
+        final String itemType = (item['type'] ?? '').toString().toLowerCase();
+        final String displayName = (item['display_name'] ?? '')
+            .toString()
+            .toLowerCase();
 
-        final String namaAsli =
-            (item['name'] ?? displayName.split(',')[0])
-                .toString()
-                .trim()
-                .toLowerCase();
+        final String namaAsli = (item['name'] ?? displayName.split(',')[0])
+            .toString()
+            .trim()
+            .toLowerCase();
         final String namaUtama = _bersihkanAwalanWilayah(namaAsli);
 
         final bool isWilayahValid =
-            validClasses.contains(itemClass) &&
-            validTypes.contains(itemType);
+            validClasses.contains(itemClass) && validTypes.contains(itemType);
 
         final List<String> namaWords = namaUtama.split(' ');
         final bool semuaKataCocok =

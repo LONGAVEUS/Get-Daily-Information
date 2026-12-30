@@ -43,7 +43,8 @@ class TimeService {
         .replaceAll('.', '')
         .replaceAll("'", '');
 
-    bool pertanyaanTerbuka = text.contains("berapa") ||
+    bool pertanyaanTerbuka =
+        text.contains("berapa") ||
         text.contains("hari apa") ||
         text.contains("bulan apa") ||
         text.contains("tahun apa") ||
