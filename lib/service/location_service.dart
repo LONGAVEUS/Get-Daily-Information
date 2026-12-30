@@ -2,6 +2,7 @@ import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:geolocator/geolocator.dart';
 import 'custom_location.dart';
+import 'package:flutter/foundation.dart';
 
 class LocationService {
   Future<Position> getCurrentPosition() async {
@@ -121,7 +122,7 @@ class LocationService {
         return {'error': 'Gagal terhubung ke server peta.'};
       }
     } catch (e) {
-      print('=== ERROR LOKASI: $e ===');
+      debugPrint('=== ERROR LOKASI: $e ===');
       return {
         'error': 'Gagal mengambil lokasi, pastikan GPS dan Internet aktif.',
       };
@@ -131,37 +132,115 @@ class LocationService {
   Future<Map<String, double>?> getCoordinatesByCityDistrict(
     String cityDistrict,
   ) async {
-    try {
-      String searchQuery = '$cityDistrict, Indonesia';
+    final String target = _bersihkanAwalanWilayah(
+      cityDistrict.trim().toLowerCase(),
+    );
 
-      final url = Uri.parse(
-        'https://nominatim.openstreetmap.org/search?format=json&q=$searchQuery&limit=1&countrycodes=id&addressdetails=1',
-      );
+    if (target.length < 3) {
+      return null;
+    }
+
+    if (CustomLocations.weatherLocations.containsKey(target)) {
+      return CustomLocations.weatherLocations[target];
+    }
+
+    try {
+      final url = Uri.https('nominatim.openstreetmap.org', '/search', {
+        'format': 'json',
+        'q': '$cityDistrict, Indonesia',
+        'limit': '5',
+        'countrycodes': 'id',
+        'addressdetails': '1',
+      });
 
       final response = await http
           .get(url, headers: {'User-Agent': 'NetraApp/1.0'})
           .timeout(const Duration(seconds: 10));
 
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        final firstResult = data[0];
+      if (response.statusCode != 200) {
+        return null;
+      }
 
-        final displayName = firstResult['display_name']?.toString().toLowerCase() ?? '';
+      final data = json.decode(response.body);
+      if (data is! List || data.isEmpty) {
+        return null;
+      }
 
-        if (!displayName.contains(cityDistrict.toLowerCase())) {
-          return null;
-        }
-        if (data.isNotEmpty) {
+      const List<String> validClasses = ['boundary', 'place', 'landuse'];
+      const List<String> validTypes = [
+        'administrative',
+        'state',
+        'county',
+        'municipality',
+        'city',
+        'town',
+        'suburb',
+        'quarter',
+        'neighbourhood',
+        'residential',
+        'village',
+      ];
+
+      final List<String> targetWords = target.split(' ');
+
+      for (final item in data) {
+        final String itemClass =
+            (item['class'] ?? '').toString().toLowerCase();
+        final String itemType =
+            (item['type'] ?? '').toString().toLowerCase();
+        final String displayName =
+            (item['display_name'] ?? '').toString().toLowerCase();
+
+        final String namaAsli =
+            (item['name'] ?? displayName.split(',')[0])
+                .toString()
+                .trim()
+                .toLowerCase();
+        final String namaUtama = _bersihkanAwalanWilayah(namaAsli);
+
+        final bool isWilayahValid =
+            validClasses.contains(itemClass) &&
+            validTypes.contains(itemType);
+
+        final List<String> namaWords = namaUtama.split(' ');
+        final bool semuaKataCocok =
+            targetWords.length >= 2 &&
+            targetWords.every((kata) => namaWords.contains(kata));
+
+        final bool namaCocok = (namaUtama == target) || semuaKataCocok;
+
+        if (isWilayahValid && namaCocok) {
           return {
-            'lat': double.parse(data[0]['lat']),
-            'lon': double.parse(data[0]['lon']),
+            'lat': double.parse(item['lat'].toString()),
+            'lon': double.parse(item['lon'].toString()),
           };
         }
       }
+
       return null;
     } catch (e) {
-      print('=== ERROR PENCARIAN KOTA: $e ===');
+      debugPrint('=== ERROR PENCARIAN KOTA: $e ===');
       return null;
     }
+  }
+
+  String _bersihkanAwalanWilayah(String nama) {
+    const List<String> awalan = [
+      'kota ',
+      'kabupaten ',
+      'kecamatan ',
+      'kelurahan ',
+      'perumahan ',
+      'komplek ',
+      'provinsi ',
+    ];
+
+    for (final String prefix in awalan) {
+      if (nama.startsWith(prefix)) {
+        return nama.substring(prefix.length).trim();
+      }
+    }
+
+    return nama;
   }
 }

@@ -1,25 +1,30 @@
-import 'package:http/http.dart' as http;
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
 import 'location_service.dart';
 
 class WeatherService {
   final LocationService _locationService = LocationService();
 
-  Future<String> getWeatherInfo() async {
+  Future<String> getWeatherInfo({String userInput = ""}) async {
     try {
-      var position = await _locationService.getCurrentPosition();
+      final position = await _locationService.getCurrentPosition();
       return await _fetchWeatherData(
         position.latitude,
         position.longitude,
         'lokasi Anda',
+        userInput: userInput,
       );
     } catch (e) {
       return 'Gagal mengambil lokasi. Pastikan GPS aktif.';
     }
   }
 
-  Future<String> getWeatherByCityDistrict(String cityDistrict) async {
-    var coordinates = await _locationService.getCoordinatesByCityDistrict(
+  Future<String> getWeatherByCityDistrict(
+    String cityDistrict, {
+    String userInput = "",
+  }) async {
+    final coordinates = await _locationService.getCoordinatesByCityDistrict(
       cityDistrict,
     );
 
@@ -31,14 +36,16 @@ class WeatherService {
       coordinates['lat']!,
       coordinates['lon']!,
       cityDistrict,
+      userInput: userInput,
     );
   }
 
   Future<String> _fetchWeatherData(
     double lat,
     double lon,
-    String locationName,
-  ) async {
+    String locationName, {
+    String userInput = "",
+  }) async {
     try {
       final url = Uri.parse(
         'https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&current_weather=true',
@@ -50,23 +57,38 @@ class WeatherService {
         final data = json.decode(response.body);
         final weather = data['current_weather'];
 
-        double temp = weather['temperature'];
-        int code = weather['weathercode'];
-        String condition = _translateWeatherCode(code);
+        if (weather == null) {
+          return "Data cuaca tidak tersedia saat ini.";
+        }
 
+        final double temp = (weather['temperature'] as num).toDouble();
+        final int code = (weather['weathercode'] as num).toInt();
+        final String condition = _translateWeatherCode(code);
+        final String awalan = _cekJawabanYaTidak(userInput, code, temp);
+
+        final String kalimatDasar =
+            "cuaca di $locationName saat ini $condition dengan suhu ${temp.toStringAsFixed(1)}°C.";
+
+        if (awalan.isNotEmpty) {
+          return "$awalan$kalimatDasar";
+        }
         return "Cuaca di $locationName saat ini $condition dengan suhu ${temp.toStringAsFixed(1)}°C.";
       }
       return "Gagal mengambil data cuaca dari server.";
     } catch (e) {
-      print('=== ERROR CUACA ASLI: $e ==='); 
+      debugPrint('=== ERROR CUACA ASLI: $e ===');
       return "Terjadi kesalahan saat menghubungi server cuaca.";
     }
   }
 
   String _cekJawabanYaTidak(String userInput, int code, double temp) {
-    String text = userInput.toLowerCase();
+    final String text = userInput.toLowerCase();
 
-    bool pertanyaanTerbuka =
+    if (text.isEmpty) {
+      return "";
+    }
+
+    final bool pertanyaanTerbuka =
         text.contains("bagaimana") ||
         text.contains("gimana") ||
         text.contains("berapa") ||
@@ -79,7 +101,7 @@ class WeatherService {
     if (text.contains("hujan") ||
         text.contains("gerimis") ||
         text.contains("badai")) {
-      bool sedangHujan =
+      final bool sedangHujan =
           (code >= 51 && code <= 67) ||
           (code >= 80 && code <= 82) ||
           (code >= 95 && code <= 99);
@@ -87,17 +109,22 @@ class WeatherService {
     }
 
     if (text.contains("cerah")) {
-      bool sedangCerah = (code == 0 || code == 1);
+      final bool sedangCerah = (code == 0 || code == 1);
       return sedangCerah ? "Ya, " : "Tidak, ";
     }
 
-    if (text.contains("mendung") || text.contains("berawan")) {
-      bool sedangMendung = (code == 2 || code == 3);
+    if (text.contains("mendung")) {
+      final bool sedangMendung = (code == 2 || code == 3);
       return sedangMendung ? "Ya, " : "Tidak, ";
     }
 
+    if (text.contains("berawan")) {
+      final bool sedangBerawan = (code == 1 || code == 2 || code == 3);
+      return sedangBerawan ? "Ya, " : "Tidak, ";
+    }
+
     if (text.contains("kabut")) {
-      return (code == 45) ? "Ya, " : "Tidak, ";
+      return (code == 45 || code == 48) ? "Ya, " : "Tidak, ";
     }
 
     if (text.contains("panas")) {
@@ -122,6 +149,7 @@ class WeatherService {
       case 3:
         return "Mendung";
       case 45:
+      case 48:
         return "Berkabut";
       case 51:
       case 53:

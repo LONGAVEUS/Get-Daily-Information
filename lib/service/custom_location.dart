@@ -143,4 +143,24 @@ class CustomLocations {
       radiusMeter: 200,
     ),
   ];
+
+  static const Map<String, Map<String, double>> weatherLocations = {
+    'bengkong': {'lat': 1.1583, 'lon': 104.0345},
+    'bengkong laut': {'lat': 1.1561, 'lon': 104.0398},
+    'bengkong indah': {'lat': 1.1485, 'lon': 104.0275},
+    'bengkong sadai': {'lat': 1.1483, 'lon': 104.0429},
+    'sadai': {'lat': 1.1483, 'lon': 104.0429},
+    'bengkong harapan': {'lat': 1.1552, 'lon': 104.0349},
+    'bengkong pertiwi': {'lat': 1.1530, 'lon': 104.0340},
+    'bengkong langit': {'lat': 1.1590, 'lon': 104.0360},
+    'bengkong baru': {'lat': 1.1499, 'lon': 104.0275},
+    'bengkong kolam': {'lat': 1.1485, 'lon': 104.0375},
+    'bengkong palapa': {'lat': 1.1605, 'lon': 104.0355},
+    'bengkong nusantara': {'lat': 1.1535, 'lon': 104.0375},
+    'tanjung buntung': {'lat': 1.1650, 'lon': 104.0365},
+    'cahaya garden': {'lat': 1.1627, 'lon': 104.0432},
+    'bengkong polisi': {'lat': 1.1485, 'lon': 104.0370},
+    'punggur': {'lat': 1.0365, 'lon': 104.1320},
+    'telaga punggur': {'lat': 1.0365, 'lon': 104.1320},
+  };
 }

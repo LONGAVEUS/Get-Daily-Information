@@ -75,4 +75,14 @@ class Keywords {
     "bangunan",
     "gedung",
   ];
+
+  static const List<String> weatherIgnoreWords = [
+  "di", "sini", "situ", "sana", "luar", "lokasi", "tempat", "daerah", "wilayah",
+  "saya", "aku", "kita", "anda",
+  "sekarang", "hari", "ini", "saat", "pagi", "siang", "sore", "malam",
+  "bagaimana", "gimana", "berapa", "apakah", "apa", "atau",
+  "sedang", "lagi", "masih", "sudah", "belum", "tidak", "nggak", "gak",
+  "ya", "kah", "nih", "sih", "dong",
+  "lebat", "deras", "ringan",
+];
 }

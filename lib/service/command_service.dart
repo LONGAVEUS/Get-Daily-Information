@@ -17,38 +17,30 @@ class CommandService {
 
     List<String> responses = [];
 
-    if (Keywords.weather.any((Keyword) => text.contains(Keyword))) {
-      String cityDistrict = text
-          .replaceAll("cuaca", "")
-          .replaceAll("di", "")
-          .replaceAll("sekarang", "")
-          .replaceAll("hari ini", "")
-          .replaceAll("bagaimana", "")
-          .replaceAll("gimana", "")
-          .trim();
+    if (_hasKeyword(text, Keywords.weather)) {
+      final String cityDistrict = _extractWeatherLocation(text);
 
       if (cityDistrict.isEmpty) {
-        responses.add(await _weatherService.getWeatherInfo());
+        responses.add(await _weatherService.getWeatherInfo(userInput: text));
       } else {
         responses.add(
-          await _weatherService.getWeatherByCityDistrict(cityDistrict),
+          await _weatherService.getWeatherByCityDistrict(
+            cityDistrict,
+            userInput: text,
+          ),
         );
       }
     }
 
-    bool askLocation = Keywords.location.any(
-      (keyword) => text.contains(keyword),
-    );
-    bool askRoad = Keywords.road.any((keyword) => text.contains(keyword));
-    bool askBuilding = Keywords.building.any(
-      (keyword) => text.contains(keyword),
-    );
+    bool askLocation = _hasKeyword(text, Keywords.location);
+    bool askRoad = _hasKeyword(text, Keywords.road);
+    bool askBuilding = _hasKeyword(text, Keywords.building);
 
     if (askLocation || askRoad || askBuilding) {
       Map<String, String> dataLokasi = await _locationService.getCityName();
 
-      if (dataLokasi.containsKey(Error)) {
-        responses.add(dataLokasi['Error']!);
+      if (dataLokasi.containsKey('error')) {
+        responses.add(dataLokasi['error']!);
       } else {
         if (askLocation) {
           responses.add(dataLokasi['full']!);
@@ -86,11 +78,11 @@ class CommandService {
         }
       }
     }
-    if (Keywords.date.any((keyword) => text.contains(keyword))) {
+    if (_hasKeyword(text, Keywords.date)) {
       responses.add(_timeService.getCurrentDate(userInput: text));
     }
 
-    if (Keywords.time.any((keyword) => text.contains(keyword))) {
+    if (_hasKeyword(text, Keywords.time)) {
       responses.add(_timeService.getCurrentTime());
     }
 
@@ -106,7 +98,47 @@ class CommandService {
     if (responses.isEmpty) {
       return 'Maaf, saya tidak mengerti perintah "$text".';
     } else {
-      return responses.join(". ");
+      return responses.join(' ');
     }
   }
+  String _extractWeatherLocation(String text) {
+  final String cleaned = text
+      .replaceAll('keadaan langit', ' ')
+      .replaceAll('?', '')
+      .replaceAll(',', '')
+      .replaceAll('.', '')
+      .replaceAll("'", '');
+
+    final List<String> words = cleaned.split(' ');
+    final List<String> cityWords = [];
+
+    for (final String word in words) {
+      final bool isIgnored =
+          Keywords.weather.contains(word) ||
+          Keywords.weatherIgnoreWords.contains(word);
+
+      if (word.isNotEmpty && !isIgnored) {
+        cityWords.add(word);
+      }
+    }
+
+    return cityWords.join(' ');
+  }
+
+  bool _hasKeyword(String text, List<String> keywords) {
+    final String cleaned = text
+        .replaceAll('?', ' ')
+        .replaceAll(',', ' ')
+        .replaceAll('.', ' ');
+
+    final String normalized = cleaned
+        .split(' ')
+        .where((word) => word.isNotEmpty)
+        .join(' ');
+
+    final String paddedText = ' $normalized ';
+
+    return keywords.any((keyword) => paddedText.contains(' $keyword '));
+  }
+  
 }
