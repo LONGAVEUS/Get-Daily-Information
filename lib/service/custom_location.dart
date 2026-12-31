@@ -137,9 +137,9 @@ class CustomLocations {
       area: 'Kota Batam',
       full:
           'Anda saat ini berada di area Politeknik Negeri Batam, Jalan Ahmad Yani, Kota Batam.',
-      latitude: 1.11872120513,
-      longitude: 104.048455954,
-      radiusMeter: 200,
+      latitude: 1.11850,
+      longitude: 104.04845,
+      radiusMeter: 150,
     ),
   ];
 

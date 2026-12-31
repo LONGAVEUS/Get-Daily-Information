@@ -51,6 +51,7 @@ class LocationService {
             'building': loc.building,
             'area': loc.area,
             'full': loc.full,
+            'rawAddress': '${loc.road} ${loc.building} ${loc.area} ${loc.full}',
           };
         }
       }
@@ -108,11 +109,25 @@ class LocationService {
               ? "Maaf, detail lokasi Anda belum terpetakan."
               : "Anda saat ini berada di ${bagianLokasi.join(', ')}.";
 
+          final List<String> semuaAlamat = [
+            namaJalan,
+            bangunan,
+            (address['neighbourhood'] ?? '').toString().trim(),
+            (address['village'] ?? '').toString().trim(),
+            (address['suburb'] ?? '').toString().trim(),
+            (address['city_district'] ?? '').toString().trim(),
+            (address['city'] ?? '').toString().trim(),
+            (address['town'] ?? '').toString().trim(),
+            (address['county'] ?? '').toString().trim(),
+            (address['state'] ?? '').toString().trim(),
+          ].where((item) => item.isNotEmpty).toList();
+
           return {
             'road': namaJalan,
             'building': bangunan,
             'area': daerah,
             'full': fullLocation,
+            'rawAddress': semuaAlamat.join(' '),
           };
         } else {
           return {'error': 'Detail lokasi tidak ditemukan di peta.'};
